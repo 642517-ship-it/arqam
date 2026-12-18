@@ -19,6 +19,7 @@
   :root{
     --bg:#0f1c2e; --panel:#ffffff; --ink:#16253a; --ghost:#c8d4e0; --line:#e6ecf3;
     --gold:#f5a524; --gold-dark:#d98b0d; --mint:#17c3a2; --sky:#3d9be9; --rose:#e8618c;
+    --purple:#8e7cf0; --purple-dark:#6a56d6;
     --shadow:0 10px 30px rgba(10,25,45,.18);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -31,7 +32,7 @@
   .app{
     width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;
     padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);
-    gap:8px;
+    gap:6px;
   }
 
   .chips{display:flex;gap:8px;align-items:center}
@@ -44,15 +45,25 @@
   .chip.static{cursor:default;opacity:.85;font-weight:600}
   .chips .spacer{flex:1}
 
-  .topbar{display:flex;gap:8px}
+  .topbar{display:flex;gap:6px}
   .stat{
     flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
-    border-radius:14px;padding:7px 4px;text-align:center;
+    border-radius:14px;padding:6px 4px;text-align:center;
   }
   .stat span{display:block;font-size:10px;font-weight:600;opacity:.7}
-  .stat b{display:block;font-size:19px;font-weight:800;line-height:1.25}
+  .stat b{display:block;font-size:18px;font-weight:800;line-height:1.25}
   .stat.lvbest b{color:var(--mint)}
   .stat.alltime b{color:var(--sky)}
+
+  .ribbon{
+    display:none;justify-content:space-between;align-items:center;
+    background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);
+    border-radius:10px;padding:3px 10px;font-size:11px;font-weight:700;
+    color:#f5c56d;
+  }
+  .ribbon.on{display:flex}
+  .ribbon .combo{color:#fff;background:var(--rose);border-radius:999px;padding:2px 9px;font-weight:800}
+  .ribbon .legacy{opacity:.9}
 
   .board-wrap{
     flex:1;min-height:0;background:var(--panel);border-radius:20px;
@@ -80,10 +91,22 @@
     0%,100%{background:#fff;color:var(--ink);border-color:var(--line)}
     50%{background:var(--sky);color:#fff;border-color:#2b7fc4;transform:scale(1.08)}
   }
+  @keyframes floatUp{
+    0%{opacity:0;transform:translateY(0) scale(.9)}
+    15%{opacity:1}
+    100%{opacity:0;transform:translateY(-40px) scale(1.1)}
+  }
   @media (prefers-reduced-motion: reduce){
     .cell.tip{animation:none;background:var(--sky);color:#fff;border-color:#2b7fc4}
     .cell.hit,.cell.bad{animation:none}
   }
+
+  .popScore{
+    position:absolute;pointer-events:none;font-size:18px;font-weight:800;
+    animation:floatUp 1s ease forwards;z-index:5;text-shadow:0 2px 4px rgba(0,0,0,.4);
+  }
+  .popScore.plus{color:#17c3a2}
+  .popScore.minus{color:#e8618c}
 
   .actions{display:flex;gap:8px;flex-wrap:wrap}
   .actions .btn{flex:1 1 28%}
@@ -97,8 +120,8 @@
   .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-dark)}
   .btn.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.18)}
   .btn.tipbtn{background:var(--sky);color:#fff;box-shadow:0 4px 0 #2b7fc4}
-  .btn.swapbtn{background:#8e7cf0;color:#fff;box-shadow:0 4px 0 #6a56d6}
-  .btn.swapbtn:active{box-shadow:0 1px 0 #6a56d6}
+  .btn.swapbtn{background:var(--purple);color:#fff;box-shadow:0 4px 0 var(--purple-dark)}
+  .btn.swapbtn:active{box-shadow:0 1px 0 var(--purple-dark)}
   .btn.swapbtn.on{background:#5e4bc4;box-shadow:0 4px 0 #46369b}
   .btn.hidden{display:none}
   .actions .btn{font-size:13px;padding:12px 2px}
@@ -110,7 +133,7 @@
   .movebar.on{display:flex}
   .movebar button{
     border:0;border-radius:14px;padding:10px 18px;font-family:inherit;font-size:16px;
-    font-weight:800;color:#fff;background:#8e7cf0;box-shadow:0 3px 0 #6a56d6;cursor:pointer;
+    font-weight:800;color:#fff;background:var(--purple);box-shadow:0 3px 0 var(--purple-dark);cursor:pointer;
   }
   .movebar button:disabled{opacity:.35}
   .movebar button.done{background:#17c3a2;box-shadow:0 3px 0 #0f9d82;font-size:14px}
@@ -124,7 +147,7 @@
   .modal.show{display:flex}
   .card{
     background:#fff;color:var(--ink);border-radius:22px;padding:22px 18px;
-    width:100%;max-width:320px;text-align:center;box-shadow:var(--shadow);
+    width:100%;max-width:340px;text-align:center;box-shadow:var(--shadow);
   }
   .card h2{margin:0 0 14px;font-size:21px;font-weight:800}
   .card p{margin:0 0 16px;font-size:14px;color:#5d7186}
@@ -138,9 +161,23 @@
   .lv-easy{background:#17c3a2}
   .lv-med{background:#3d9be9}
   .lv-hard{background:#e8618c}
+  .lv-expert{background:linear-gradient(135deg,#8e7cf0,#5e4bc4)}
   .lvbtn.cur{outline:3px solid var(--ink);outline-offset:2px}
   .link{background:none;border:0;color:#5d7186;font-family:inherit;font-size:13px;
     font-weight:700;cursor:pointer;padding:6px;text-decoration:underline}
+
+  .expform{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+  .expform label{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-size:14px;font-weight:700;color:#3a4a5e}
+  .expform input{
+    width:72px;padding:8px 10px;border:2px solid #c8d4e0;border-radius:10px;
+    font-family:inherit;font-size:16px;font-weight:800;text-align:center;color:var(--ink);
+  }
+  .expform input:focus{border-color:var(--sky);outline:none}
+  .expnote{font-size:12px;color:#5d7186;margin:0 0 10px;line-height:1.5}
+  .expmulti{font-size:12px;font-weight:800;color:var(--purple-dark);margin-top:-6px}
+
+  .credit{text-align:center;font-size:10px;color:rgba(255,255,255,.35);margin-top:-2px}
 </style>
 </head>
 <body>
@@ -157,6 +194,11 @@
     <div class="stat"><span>النقاط</span><b id="score">0</b></div>
     <div class="stat lvbest"><span>أفضل هذا المستوى</span><b id="lvBest">0</b></div>
     <div class="stat alltime"><span>الأفضل العام</span><b id="allBest">0</b></div>
+  </div>
+
+  <div class="ribbon" id="ribbon">
+    <span class="combo" id="comboTag">كومبو ×1</span>
+    <span class="legacy" id="legacyTag"></span>
   </div>
 
   <div class="board-wrap" id="boardWrap">
@@ -179,6 +221,8 @@
     <button class="btn" id="btnAdd">إضافة أرقام</button>
   </div>
 
+  <div class="credit">محمد خليل</div>
+
 </div>
 
 <div class="modal" id="modal">
@@ -194,24 +238,59 @@
   "use strict";
 
   const COLS       = 9;
-  const START_ROWS   = 2;   // اللوح يبدأ بسطرين
-  const MAX_ROWS     = 12;  // سعة اللوح الأساسية (تكبر مع المراحل)
-  const TOP_ROWS     = 6;   // أقصى عدد أسطر لبداية اللوح
-  const BASE_FILL    = 18;  // عدد الأرقام في المرحلة الأولى
-  const FILL_STEP    = 2;   // زيادة الأرقام في كل مرحلة
-  const ROWS_PER_ADD = 2;   // صفوف تُضاف في كل ضغطة (زوجي)
-  const SAVE_VER     = 2;   // نسخة الحفظ — تُهمل الألواح القديمة الفردية
-  const MAX_HINTS  = 3;   // تلميحات مجانية
-  const HINT_COST  = 20;  // كلفة التلميح بعد نفادها
-  const MAX_SWAPS  = 3;   // نقل سطر — لكل لوح في المستوى الصعب
-  const MAX_ZAPS   = 1;   // مسح كل الخيارات المتاحة — مرة لكل مرحلة
+  const START_ROWS   = 2;
+  const MAX_ROWS     = 12;
+  const TOP_ROWS     = 6;
+  const BASE_FILL    = 18;
+  const FILL_STEP    = 2;
+  const ROWS_PER_ADD = 2;
+  const SAVE_VER     = 3;   // الإصدار الجديد: نظام نقاط معتمد على الكومبو والوقت
+  const MAX_HINTS    = 3;
+  const MAX_SWAPS    = 3;
+  const MAX_ZAPS     = 1;
+
+  // ====== إعدادات نظام النقاط الجديد ======
+  const BASE_PT       = 5;      // النقاط الأساسية لكل مطابقة قبل الضرب
+  const COMBO_WINDOW  = 3000;   // ملّي ثانية — ضمن هذه المدة يرتفع الكومبو
+  const COMBO_HOLD    = 5000;   // ملّي ثانية — بعدها يُصفَّر الكومبو
+  const COMBO_CAP     = 8;      // أعلى كومبو ممكن
+  const CLEAN_BONUS   = 500;    // مكافأة لعبة نظيفة (بلا أدوات)
+
+  const STAGE_POOL  = { easy:1500, medium:3000, hard:6000, expert:2000 }; // الخبير يُضرب بمعامل الخلايا
+  const STAGE_DROP  = { easy:10,   medium:8,    hard:5,    expert:3 };    // نقص الرصيد لكل ثانية
+  const STAGE_FLOOR = { easy:100,  medium:200,  hard:300,  expert:500 };  // الحد الأدنى للمكافأة
+
+  const COST_HINT = 50;
+  const COST_ADD  = 30;
+  const COST_SWAP = 20;
+  const COST_ZAP  = 200;
+  const COST_UNDO = 10;
+
+  const EXPERT_FREE_ADDS = 3;   // أول 3 إضافات مجانية في الخبير
+  const EXPERT_SWAP_COST = 10;  // نقل السطر في الخبير أرخص
 
   const LEVELS = {
-    easy:   { name:"سهل",   cls:"lv-easy" },
-    medium: { name:"متوسط", cls:"lv-med"  },
-    hard:   { name:"صعب",   cls:"lv-hard" }
+    easy:   { name:"سهل",   cls:"lv-easy",   multi:1   },
+    medium: { name:"متوسط", cls:"lv-med",    multi:1.5 },
+    hard:   { name:"صعب",   cls:"lv-hard",   multi:2   },
+    expert: { name:"خبير",  cls:"lv-expert", multi:null }  // يُحسب من الإعدادات
   };
-  const ORDER = ["easy","medium","hard"];
+  const ORDER = ["easy","medium","hard","expert"];
+
+  // معامل الخبير حسب حجم الشبكة الابتدائية
+  function expertCellMulti(rows, perRow){
+    const cells = (rows||1) * (perRow||1);
+    if (cells <= 15) return 3;
+    if (cells <= 35) return 4;
+    if (cells <= 56) return 5;
+    return 6;
+  }
+  function levelMulti(){
+    if (LV === "expert" && S && S.expertConfig){
+      return expertCellMulti(S.expertConfig.rows, S.expertConfig.perRow);
+    }
+    return LEVELS[LV].multi || 1;
+  }
 
   // ---- تخزين آمن ----
   const mem = {};
@@ -221,7 +300,11 @@
     del(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
   };
   const saveKey = lv => "arqam.save." + lv;
-  const bestKey = lv => "arqam.best." + lv;
+  const bestKey = (lv, cfg) => {
+    if (lv === "expert" && cfg) return "arqam.best.expert." + cfg.rows + "x" + cfg.perRow;
+    return "arqam.best." + lv;
+  };
+  const legacyKey = lv => "arqam.legacy." + lv;
 
   let LV = "easy", S = null, sel = -1, locked = false;
   let tipPair = null, tipT, msgT;
@@ -231,17 +314,30 @@
   const boardEl = $("board");
   const cfg = () => LEVELS[LV];
 
+  // ====== الترحيل من النظام القديم (v<3) ======
+  (function migrateOnce(){
+    const migFlag = "arqam.migrated.v3";
+    if (store.get(migFlag)) return;
+    ["easy","medium","hard"].forEach(lv => {
+      const oldBest = store.get("arqam.best." + lv);
+      if (oldBest && parseInt(oldBest,10) > 0){
+        store.set(legacyKey(lv), oldBest);
+        store.set("arqam.best." + lv, "0");  // نظام النقاط الجديد يبدأ من الصفر
+      }
+    });
+    store.set(migFlag, "1");
+  })();
+
   // ---------- توليد جدول حسب صعوبة المستوى ----------
   const good = (a,b) => a===b || a+b===10;
 
-  // عدد الأزواج القابلة للمطابقة والمتجاورة في جدول ممتلئ
   function openPairs(arr){
     let n = 0;
     for(let i=0;i<arr.length;i++){
       const col = i % COLS;
-      const cand = [i+1, i+COLS];                 // التالي مباشرة، وتحته
-      if(col > 0)        cand.push(i+COLS-1);     // قطري
-      if(col < COLS-1)   cand.push(i+COLS+1);     // قطري
+      const cand = [i+1, i+COLS];
+      if(col > 0)        cand.push(i+COLS-1);
+      if(col < COLS-1)   cand.push(i+COLS+1);
       for(const j of cand){
         if(j < arr.length && good(arr[i], arr[j])) n++;
       }
@@ -249,7 +345,6 @@
     return n;
   }
 
-  // تنوّع الأرقام: يمنع الجداول التي تتكوّن من رقمين متكاملين
   function varied(arr){
     const f = {};
     arr.forEach(v => f[v] = (f[v]||0) + 1);
@@ -259,7 +354,6 @@
     return distinct >= 7 && max <= Math.ceil(arr.length * 0.25);
   }
 
-  // مجموعات التطابق: أي رقمين من المجموعة نفسها يُشطبان
   const GROUPS = [[1,9],[2,8],[3,7],[4,6],[5]];
   const GW     = [2,2,2,2,1];
   const GW_SUM = 9;
@@ -270,7 +364,6 @@
     return GROUPS[0];
   }
 
-  // لوح قابل للإفراغ حسابيًا: يُبنى أزواجًا من المجموعة نفسها ثم يُخلط
   function randArr(n){
     const a = [];
     for(let k=0;k<n/2;k++){
@@ -285,12 +378,11 @@
     return a;
   }
 
-  // الصعوبة تتصاعد مع المراحل: كل 3 مراحل ترفع الجدول درجة
   function diffIndex(stage){
-    return Math.min(2, ORDER.indexOf(LV) + Math.floor(((stage||1) - 1) / 3));
+    const base = Math.min(2, ORDER.indexOf(LV));  // الخبير يُعامَل كأصعب درجة
+    return Math.min(2, base + Math.floor(((stage||1) - 1) / 3));
   }
 
-  // عدد الأرقام المطلوب في مرحلة ما (زوجي دائمًا)
   function fillFor(stage){
     let f = Math.min(TOP_ROWS * COLS, BASE_FILL + FILL_STEP * ((stage||1) - 1));
     if(f % 2) f--;
@@ -299,7 +391,6 @@
 
   const rowsFor = filled => Math.max(START_ROWS, Math.min(TOP_ROWS, Math.ceil(filled / COLS)));
 
-  // جوار خانتين حسب قواعد اللعبة على لوح معيّن (مواقع مرتّبة)
   function linked(pos, i, j){
     const set = pos.set;
     const r1=Math.floor(i/COLS), c1=i%COLS, r2=Math.floor(j/COLS), c2=j%COLS;
@@ -318,7 +409,6 @@
     return false;
   }
 
-  // لوح بلا أي حركة متاحة: لا خانتان مرتبطتان من مجموعة واحدة
   function genStuck(rows, filled){
     for(let t=0;t<3000;t++){
       const idx = pickSpots(rows, filled).sort((a,b)=> a-b);
@@ -354,7 +444,6 @@
     return null;
   }
 
-  // اختيار مواقع الأرقام: سطر واحد على الأقل لا يبقى فارغًا
   function pickSpots(rows, filled){
     const spots = [], rest = [];
     for(let r=0;r<rows;r++){
@@ -370,7 +459,60 @@
     return spots.concat(rest.slice(0, need));
   }
 
-  // لوح متباعد: أرقام موزّعة على الأسطر وخانات فارغة بينها
+  // اختيار مواقع الخبير: عدد ثابت لكل سطر
+  function pickExpertSpots(rows, perRow){
+    const spots = [];
+    const per = Math.max(0, Math.min(COLS, perRow));
+    for(let r=0;r<rows;r++){
+      const cols = [];
+      for(let c=0;c<COLS;c++) cols.push(c);
+      for(let i=cols.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        const t = cols[i]; cols[i] = cols[j]; cols[j] = t;
+      }
+      for(let k=0;k<per;k++) spots.push(r*COLS + cols[k]);
+    }
+    return spots;
+  }
+
+  // توليد لوح خبير: بداية بلا أي مطابقة ممكنة
+  function genExpertStart(rows, perRow){
+    const total = rows * COLS;
+    // 2000 محاولة لإيجاد توزيع بلا حركات
+    for(let t=0;t<2000;t++){
+      const cells = [];
+      for(let i=0;i<total;i++) cells.push({ v: 1 + Math.floor(Math.random()*9), cleared: true });
+      const spots = pickExpertSpots(rows, perRow);
+      spots.forEach(p => { cells[p] = { v: 1 + Math.floor(Math.random()*9), cleared: false }; });
+      if(movesIn(cells) === 0) return cells;
+    }
+    // ملاذ أخير: بناء ذكي خانة بخانة
+    const cells = [];
+    for(let i=0;i<total;i++) cells.push({ v: 1 + Math.floor(Math.random()*9), cleared: true });
+    const spots = pickExpertSpots(rows, perRow).sort((a,b)=> a-b);
+    const posSet = new Set(spots);
+    const pos = { set: posSet };
+
+    for(const i of spots){
+      const cands = [];
+      for(let v=1; v<=9; v++){
+        let ok = true;
+        for(const j of spots){
+          if(j === i) continue;
+          if(!cells[j] || cells[j].cleared) continue;
+          const lo = Math.min(i,j), hi = Math.max(i,j);
+          if(!good(cells[j].v, v)) continue;
+          if(linked(pos, lo, hi)){ ok = false; break; }
+        }
+        if(ok) cands.push(v);
+      }
+      cells[i] = cands.length
+        ? { v: cands[Math.floor(Math.random()*cands.length)], cleared: false }
+        : { v: 1 + Math.floor(Math.random()*9), cleared: false };
+    }
+    return cells;
+  }
+
   function buildBoard(rows, filled, values){
     const cells = [];
     for(let i=0;i<rows*COLS;i++) cells.push({ v: 1 + Math.floor(Math.random()*9), cleared: true });
@@ -381,7 +523,7 @@
 
   function genCells(rows, stage, filledWanted){
     let filled = filledWanted || fillFor(stage);
-    if(filled % 2) filled--;                 // لا يُسمح بعدد فردي أبدًا
+    if(filled % 2) filled--;
     const tries = [];
     for(let t=0;t<40;t++){
       const vals = randArr(filled);
@@ -396,22 +538,41 @@
     const pool = playable.length ? playable : [tries[tries.length-1]];
 
     const di = diffIndex(stage);
-    if(di === 0) return pool[pool.length-1].cells;            // أكثر الحلول ظهورًا
-    if(di === 1) return pool[Math.floor(pool.length/2)].cells; // الوسط
-    return pool[0].cells;                                      // الأقل حلولًا
+    if(di === 0) return pool[pool.length-1].cells;
+    if(di === 1) return pool[Math.floor(pool.length/2)].cells;
+    return pool[0].cells;
   }
 
   // ---------- لعبة ----------
   function newGame(stage, fresh){
-    const keepScore = (!fresh && S) ? S.score : 0;   // النقاط تتراكم، التلميحات تتجدّد
-    const st     = stage || 1;
-    const filled = fillFor(st);
-    const rows   = rowsFor(filled);
-    // الصعب يبدأ دائمًا بلوح بلا حركات — يُجبرك على التفكير وإضافة أرقام
-    const cells  = (LV === "hard" && genStuck(rows, filled)) || genCells(rows, st, filled);
-    S = { ver:SAVE_VER, level:LV, stage: st, score:keepScore, startScore:keepScore,
-          hintsLeft:MAX_HINTS, undo:null, maxRows: Math.max(MAX_ROWS, rows + 6),
-          swapLeft: (LV === "hard" ? MAX_SWAPS : 0), zapLeft: MAX_ZAPS, cells: cells };
+    const st = stage || 1;
+    let cells, rows;
+
+    if(LV === "expert"){
+      const ec = (S && S.expertConfig) || { rows:5, perRow:7 };
+      rows = ec.rows;
+      cells = genExpertStart(ec.rows, ec.perRow);
+      S = {
+        ver:SAVE_VER, level:LV, stage: st, score:0,
+        hintsLeft:MAX_HINTS, undo:null, maxRows: Math.max(MAX_ROWS, rows + 6),
+        swapLeft: MAX_SWAPS, zapLeft: MAX_ZAPS, cells: cells,
+        expertConfig: ec, freeAddsUsed: 0,
+        combo:1, lastMatchAt:0, toolUsedSinceLast:false, cleanGame:true,
+        stageStartAt: Date.now(), topCombo:1
+      };
+    } else {
+      const filled = fillFor(st);
+      rows = rowsFor(filled);
+      cells = (LV === "hard" && genStuck(rows, filled)) || genCells(rows, st, filled);
+      S = {
+        ver:SAVE_VER, level:LV, stage: st, score:0,
+        hintsLeft:MAX_HINTS, undo:null, maxRows: Math.max(MAX_ROWS, rows + 6),
+        swapLeft: (LV === "hard" ? MAX_SWAPS : 0), zapLeft: MAX_ZAPS, cells: cells,
+        combo:1, lastMatchAt:0, toolUsedSinceLast:false, cleanGame:true,
+        stageStartAt: Date.now(), topCombo:1
+      };
+    }
+
     sel = -1; clearTip(); swapMode = false; swapRow = -1;
     say(""); save(); render();
   }
@@ -421,20 +582,20 @@
     if(i>j){ const t=i; i=j; j=t; }
     const c = cells || S.cells;
 
-    let ok = true;                                   // ترتيب القراءة
+    let ok = true;
     for(let k=i+1;k<j;k++) if(!c[k].cleared){ ok=false; break; }
     if(ok) return true;
 
     const r1=Math.floor(i/COLS), c1=i%COLS;
     const r2=Math.floor(j/COLS), c2=j%COLS;
 
-    if(c1===c2){                                     // نفس العمود
+    if(c1===c2){
       ok = true;
       for(let r=r1+1;r<r2;r++){ const k=r*COLS+c1; if(c[k] && !c[k].cleared){ ok=false; break; } }
       if(ok) return true;
     }
 
-    const dr = r2-r1, dc = c2-c1;                    // قطري
+    const dr = r2-r1, dc = c2-c1;
     if(dr>0 && Math.abs(dc)===dr){
       const step = dc>0 ? 1 : -1;
       ok = true;
@@ -454,7 +615,6 @@
     return good(c[i].v, c[j].v) && pathClear(i,j,c);
   }
 
-  // عدد الحركات المتاحة في لوح معيّن
   function movesIn(cells){
     const idx = [];
     cells.forEach((c,i)=>{ if(!c.cleared) idx.push(i); });
@@ -475,6 +635,41 @@
   }
   const anyMoveLeft = () => findPair() !== null;
 
+  // ====== حساب كومبو السرعة ======
+  function updateCombo(){
+    const now = Date.now();
+    const since = S.lastMatchAt ? (now - S.lastMatchAt) : 999999;
+    if (S.toolUsedSinceLast || since > COMBO_HOLD){
+      S.combo = 1;
+    } else if (since <= COMBO_WINDOW){
+      S.combo = Math.min(COMBO_CAP, (S.combo || 1) + 1);
+    }
+    // بين 3 و 5 ثوانٍ: يبقى الكومبو كما هو
+    S.lastMatchAt = now;
+    S.toolUsedSinceLast = false;
+    S.topCombo = Math.max(S.topCombo || 1, S.combo);
+  }
+
+  // ====== خصم من النقاط عند استخدام أداة ======
+  function deduct(cost, label){
+    S.score = Math.max(0, S.score - cost);
+    S.toolUsedSinceLast = true;
+    S.cleanGame = false;
+    showPop(label ? label + " −" + cost : "−" + cost, false);
+  }
+
+  // ====== إضافة نقاط مع عرض متحرّك ======
+  function showPop(text, plus){
+    const p = document.createElement("div");
+    p.className = "popScore " + (plus ? "plus" : "minus");
+    p.textContent = text;
+    p.style.top = "50%";
+    p.style.left = "50%";
+    p.style.transform = "translate(-50%,-50%)";
+    document.querySelector(".board-wrap").appendChild(p);
+    setTimeout(()=> p.remove(), 1000);
+  }
+
   // ---------- التلميح ----------
   function useHint(){
     if(locked) return;
@@ -487,10 +682,12 @@
     let note;
     if(S.hintsLeft > 0){
       S.hintsLeft--;
+      S.toolUsedSinceLast = true;
+      S.cleanGame = false;
       note = "زوج متاح — بقي " + S.hintsLeft + " تلميح مجاني";
     }else{
-      S.score = Math.max(0, S.score - HINT_COST);
-      note = "زوج متاح — خُصمت " + HINT_COST + " نقطة";
+      deduct(COST_HINT, "تلميح");
+      note = "زوج متاح — خُصمت " + COST_HINT + " نقطة";
     }
     sel = -1; tipPair = p;
     save(); render();
@@ -508,14 +705,15 @@
     const removed = rows.length - kept.length;
     if(removed>0){
       S.cells = [].concat.apply([], kept);
-      S.score += removed * 30;
+      const rowBonus = removed * 30 * Math.round(levelMulti());
+      S.score += rowBonus;
+      if (rowBonus > 0) showPop("+" + rowBonus + " سطر", true);
     }
     return removed;
   }
 
   const gIndex = v => GROUPS.findIndex(g => g.indexOf(v) > -1);
 
-  // قيم كتلة جديدة تُصلح أي خلل في تكافؤ اللوح الحالي
   function healValues(count){
     const cnt = [0,0,0,0,0];
     S.cells.forEach(c => { if(!c.cleared) cnt[gIndex(c.v)]++; });
@@ -545,14 +743,23 @@
     if(!canAdd()) return say("امتلأ اللوح — لا مجال لإضافة أرقام", true);
     const rows = Math.min(ROWS_PER_ADD, Math.floor(freeCells()/COLS));
     clearTip();
-    S.undo = null;                         // التراجع يعمل على آخر مطابقة فقط
+    S.undo = null;
+
+    // خصم أو مجاني في الخبير
+    const freeInExpert = (LV === "expert" && (S.freeAddsUsed || 0) < EXPERT_FREE_ADDS);
+    if(freeInExpert){
+      S.freeAddsUsed = (S.freeAddsUsed || 0) + 1;
+    } else {
+      deduct(COST_ADD, "إضافة");
+    }
+
     const cands = [];
     for(let t=0;t<12;t++){
-      const vals  = healValues(rows * COLS);              // تصحيح التكافؤ تلقائيًا
+      const vals  = healValues(rows * COLS);
       const cells = buildBoard(rows, vals.length, vals);
       cands.push({ cells, c: movesIn(S.cells.concat(cells)) });
     }
-    const live = cands.filter(x => x.c > 0);              // لا تترك اللاعب عالقًا
+    const live = cands.filter(x => x.c > 0);
     const pool = live.length ? live.sort((a,b)=> a.c - b.c) : cands;
     const di   = diffIndex(S.stage);
     const block = di === 0 ? pool[pool.length-1].cells
@@ -561,7 +768,8 @@
     S.cells = S.cells.concat(block);
     save(); render();
     const left = Math.floor(freeCells()/COLS);
-    say("أُضيفت " + rows + " صفوف — بقي مجال لـ " + left + " صفوف");
+    const tag = freeInExpert ? " (مجانًا في الخبير)" : "";
+    say("أُضيفت " + rows + " صفوف — بقي مجال لـ " + left + " صفوف" + tag);
     $("boardWrap").scrollTop = $("boardWrap").scrollHeight;
     checkEnd();
   }
@@ -577,13 +785,14 @@
     S.cells = S.undo.cells.map(c => ({ v:c.v, cleared:c.cleared }));
     S.score = S.undo.score;
     if(typeof S.undo.zapLeft === "number") S.zapLeft = S.undo.zapLeft;
-    S.undo  = null;
+    S.undo = null;
     sel = -1; clearTip();
+    deduct(COST_UNDO, "تراجع");
     save(); render();
     say("تراجعت عن آخر مطابقة");
   }
 
-  // ---------- مسح كل الخيارات المتاحة (مرة لكل مرحلة) ----------
+  // ---------- مسح الكل ----------
   function zapAll(){
     if(locked) return;
     if(!S.zapLeft) return say("استُهلك المسح في هذه المرحلة", true);
@@ -596,7 +805,7 @@
       if(used.has(idx[a])) continue;
       for(let b=a+1;b<idx.length;b++){
         if(used.has(idx[b])) continue;
-        if(canMatch(idx[a], idx[b])){        // أزواج اللحظة نفسها، بلا تفاعل متسلسل
+        if(canMatch(idx[a], idx[b])){
           used.add(idx[a]); used.add(idx[b]);
           pairs.push([idx[a], idx[b]]);
           break;
@@ -606,14 +815,18 @@
 
     if(!pairs.length) return say("لا توجد خيارات لمسحها", true);
 
-    S.undo = snapshot();                     // يمكن التراجع عن المسح
+    S.undo = snapshot();
     const hit = [];
     pairs.forEach(([a,b]) => {
       S.cells[a].cleared = true;
       S.cells[b].cleared = true;
       hit.push(a, b);
     });
-    S.score += pairs.length * 10;
+    // نقاط مسح الكل: دفعة واحدة بلا كومبو، ثم خصم تكلفة الأداة
+    const bulkPts = pairs.length * BASE_PT * Math.round(levelMulti());
+    S.score += bulkPts;
+    showPop("+" + bulkPts + " مسح", true);
+    deduct(COST_ZAP, "مسح الكل");
     S.zapLeft--;
     sel = -1; clearTip();
     locked = true;
@@ -626,12 +839,12 @@
     }, 340);
   }
 
-  // ---------- النقر ----------
-  // ---------- نقل سطر (المستوى الصعب فقط) ----------
+  // ---------- نقل سطر ----------
   let moved = false;
 
   function toggleSwap(){
-    if(locked || LV !== "hard") return;
+    if(locked) return;
+    if(LV !== "hard" && LV !== "expert") return;
     if(!S.swapLeft) return say("استُهلك النقل في هذا اللوح", true);
     if(swapMode) return endMove();
     swapMode = true; swapRow = -1; moved = false;
@@ -665,6 +878,8 @@
     if(moved){
       S.swapLeft--;
       S.undo = null;
+      const cost = (LV === "expert") ? EXPERT_SWAP_COST : COST_SWAP;
+      deduct(cost, "نقل");
       save();
       say("نُقل السطر — بقي " + S.swapLeft);
     }else{
@@ -687,10 +902,16 @@
 
     if(canMatch(sel,i)){
       const a=sel, b=i;
-      S.undo = snapshot();                 // لقطة قبل المطابقة للتراجع عنها
+      S.undo = snapshot();
       S.cells[a].cleared = true;
       S.cells[b].cleared = true;
-      S.score += 10;
+
+      // نظام الكومبو
+      updateCombo();
+      const pts = Math.round(BASE_PT * S.combo * levelMulti());
+      S.score += pts;
+      showPop("+" + pts + (S.combo > 1 ? " ×" + S.combo : ""), true);
+
       sel = -1; locked = true;
       render([a,b],"hit");
       setTimeout(()=>{
@@ -705,12 +926,38 @@
   }
 
   // ---------- النهاية ----------
+  function stageBonus(){
+    const elapsed = S.stageStartAt ? (Date.now() - S.stageStartAt) / 1000 : 0;
+    let basePool = STAGE_POOL[LV];
+    if(LV === "expert"){
+      basePool = STAGE_POOL.expert * expertCellMulti(S.expertConfig.rows, S.expertConfig.perRow);
+    }
+    const drop = STAGE_DROP[LV];
+    const floor = STAGE_FLOOR[LV];
+    return Math.max(floor, Math.round(basePool - elapsed * drop));
+  }
+
   function checkEnd(){
     const left = S.cells.filter(c=>!c.cleared).length;
     if(left===0){
-      S.score += 100; saveBest();
-      modal("فزت!", "أفرغت اللوح بالكامل. النقاط: " + S.score, [
-        {label:"المرحلة التالية", fn:()=>{ hide(); newGame(S.stage+1,false); }},
+      const bonus = stageBonus();
+      S.score += bonus;
+      showPop("+" + bonus + " وقت", true);
+
+      let cleanBonus = 0;
+      if(S.cleanGame){
+        cleanBonus = Math.round(CLEAN_BONUS * levelMulti());
+        S.score += cleanBonus;
+      }
+      saveBest();
+
+      const parts = ["+" + bonus + " مكافأة الوقت"];
+      if(cleanBonus > 0) parts.push("+" + cleanBonus + " لعبة نظيفة");
+      parts.push("كومبو أقصى ×" + (S.topCombo || 1));
+      const txt = "أفرغت اللوح! " + parts.join("  •  ") + "  —  المجموع: " + S.score;
+
+      modal("فزت!", txt, [
+        {label:"المرحلة التالية", fn:()=>{ hide(); newGame(S.stage+1, false); }},
         {label:"تغيير المستوى", cls:"link", fn:levelPicker}
       ]);
       return;
@@ -727,7 +974,7 @@
   function gameOver(){
     saveBest();
     S.lost = true;
-    save();                                   // كي تعود للمرحلة نفسها لو أُغلق التطبيق
+    save();
     modal("انتهت اللعبة", "امتلأ اللوح ولا توجد حركات. نقاطك: " + S.score, [
       {label:"أعد المرحلة " + S.stage, fn:()=>{ hide(); retryStage(); }},
       {label:"لعبة جديدة من المرحلة 1", cls:"link", fn:()=>{ hide(); newGame(1,true); }},
@@ -735,18 +982,48 @@
     ]);
   }
 
-  // إعادة المرحلة نفسها بنقاط بدايتها
   function retryStage(){
     const st = S.stage || 1;
-    const sc = (typeof S.startScore === "number") ? S.startScore : 0;
-    S = { score: sc };
     newGame(st, false);
   }
 
   // ---------- النتائج ----------
-  const bestOf = lv => parseInt(store.get(bestKey(lv)) || "0", 10);
-  const allTimeBest = () => Math.max.apply(null, ORDER.map(bestOf));
-  function saveBest(){ if(S.score > bestOf(LV)) store.set(bestKey(LV), String(S.score)); }
+  const bestOfLevel = lv => parseInt(store.get(bestKey(lv, (S && S.expertConfig && lv==="expert") ? S.expertConfig : null)) || "0", 10);
+  const legacyOf = lv => parseInt(store.get(legacyKey(lv)) || "0", 10);
+
+  function allTimeBest(){
+    let max = 0;
+    ["easy","medium","hard"].forEach(lv => {
+      const v = parseInt(store.get(bestKey(lv)) || "0", 10);
+      if(v > max) max = v;
+    });
+    // اجمع أفضل تركيبات الخبير
+    try{
+      for(let k=0;k<localStorage.length;k++){
+        const key = localStorage.key(k);
+        if(key && key.indexOf("arqam.best.expert.") === 0){
+          const v = parseInt(store.get(key) || "0", 10);
+          if(v > max) max = v;
+        }
+      }
+    }catch(e){}
+    return max;
+  }
+
+  function allTimeLegacy(){
+    let max = 0;
+    ["easy","medium","hard"].forEach(lv => {
+      const v = legacyOf(lv);
+      if(v > max) max = v;
+    });
+    return max;
+  }
+
+  function saveBest(){
+    const k = bestKey(LV, S && S.expertConfig);
+    const cur = parseInt(store.get(k) || "0", 10);
+    if(S.score > cur) store.set(k, String(S.score));
+  }
 
   // ---------- العرض ----------
   function render(flash, cls){
@@ -754,7 +1031,7 @@
     const frag = document.createDocumentFragment();
     S.cells.forEach((c,i)=>{
       const d = document.createElement("div");
-      const diag = (Math.floor(i/COLS) + (i%COLS)) % 2 === 1;   // أقطار من اليمين لليسار
+      const diag = (Math.floor(i/COLS) + (i%COLS)) % 2 === 1;
       d.className = "cell" + (diag?" dark":"") + (c.cleared?" cleared":"") + (i===sel?" sel":"");
       if(tipPair && tipPair.indexOf(i)>-1) d.classList.add("tip");
       if(swapMode && swapRow > -1 && Math.floor(i/COLS) === swapRow) d.classList.add("rowpick");
@@ -765,19 +1042,36 @@
     });
     boardEl.appendChild(frag);
 
-    $("chipLevel").textContent = "المستوى: " + cfg().name;
+    const lvName = LV === "expert" && S.expertConfig
+      ? "خبير " + S.expertConfig.rows + "×" + S.expertConfig.perRow
+      : cfg().name;
+    $("chipLevel").textContent = "المستوى: " + lvName;
     $("chipStage").textContent = "المرحلة " + S.stage;
     $("score").textContent   = S.score;
-    $("lvBest").textContent  = bestOf(LV);
+    $("lvBest").textContent  = bestOfLevel(LV);
     $("allBest").textContent = allTimeBest();
+
+    // شريط الكومبو والإرث
+    const combo = S.combo || 1;
+    const legacyAll = allTimeLegacy();
+    const ribbon = $("ribbon");
+    $("comboTag").textContent = "كومبو ×" + combo;
+    if(legacyAll > 0){
+      $("legacyTag").textContent = "إرث قديم: " + legacyAll;
+    } else {
+      $("legacyTag").textContent = "";
+    }
+    ribbon.classList.toggle("on", combo > 1 || legacyAll > 0);
+
     $("hintsLeft").textContent = S.hintsLeft > 0
       ? "(" + S.hintsLeft + ")"
-      : "(−" + HINT_COST + ")";
+      : "(−" + COST_HINT + ")";
     $("btnAdd").disabled  = !canAdd();
     $("btnHint").disabled = false;
     $("btnUndo").disabled = !S.undo;
     const sw = $("btnSwap");
-    sw.classList.toggle("hidden", LV !== "hard");
+    const showSwap = (LV === "hard" || LV === "expert");
+    sw.classList.toggle("hidden", !showSwap);
     sw.classList.toggle("on", swapMode);
     sw.disabled = !S.swapLeft;
     $("swapLeft").textContent = "(" + (S.swapLeft || 0) + ")";
@@ -792,7 +1086,6 @@
     refreshStuck();
   }
 
-  // رسالة "لا توجد حركات" تبقى ظاهرة ما دام الوضع قائمًا
   const STUCK_MSG = "لا توجد حركات — اضغط إضافة أرقام";
   let stuckShown = false;
   function refreshStuck(){
@@ -843,12 +1136,72 @@
   }
 
   function chooseLevel(k){
-    if(S && k===LV){ hide(); return; }
+    if(S && k===LV && k !== "expert"){ hide(); return; }
     if(S) saveBest();
+    if(k === "expert"){
+      expertPicker();
+      return;
+    }
     LV = k;
     store.set("arqam.level", k);
     hide();
     if(!loadLevel(k)) newGame(1, true);
+  }
+
+  // ---------- إعداد الخبير ----------
+  function expertPicker(){
+    // قيم افتراضية: آخر إعدادات محفوظة أو 5×7
+    let defR = 5, defP = 7;
+    try{
+      const saved = JSON.parse(store.get(saveKey("expert")) || "null");
+      if(saved && saved.expertConfig){ defR = saved.expertConfig.rows; defP = saved.expertConfig.perRow; }
+    }catch(e){}
+
+    const form = document.createElement("div");
+    form.className = "expform";
+    form.innerHTML =
+      '<p class="expnote">اختر حجم اللوح الابتدائي. اللوح يبدأ بلا أي مطابقة ممكنة — ستحتاج أدوات من الحركة الأولى.</p>' +
+      '<label>عدد الأسطر الابتدائية <input type="number" id="expRows" value="' + defR + '" min="1"></label>' +
+      '<label>عدد الأرقام في السطر <input type="number" id="expPerRow" value="' + defP + '" min="1" max="9"></label>' +
+      '<div class="expmulti" id="expMultiTag"></div>';
+
+    const update = ()=>{
+      const r = Math.max(1, parseInt(form.querySelector("#expRows").value || "0", 10) || 0);
+      const p = Math.max(1, Math.min(9, parseInt(form.querySelector("#expPerRow").value || "0", 10) || 0));
+      const m = expertCellMulti(r, p);
+      form.querySelector("#expMultiTag").textContent = "حجم الشبكة: " + (r*p) + " خانة  •  معامل الخبير ×" + m;
+    };
+    form.querySelector("#expRows").addEventListener("input", update);
+    form.querySelector("#expPerRow").addEventListener("input", update);
+    update();
+
+    const startBtn = document.createElement("button");
+    startBtn.className = "btn";
+    startBtn.textContent = "ابدأ لعبة خبير";
+    startBtn.onclick = ()=>{
+      const r = Math.max(1, parseInt(form.querySelector("#expRows").value || "0", 10) || 0);
+      const p = Math.max(1, Math.min(9, parseInt(form.querySelector("#expPerRow").value || "0", 10) || 0));
+      LV = "expert";
+      store.set("arqam.level", "expert");
+      hide();
+      S = { expertConfig: { rows:r, perRow:p } };  // لتمرّ إعدادات الخبير لـ newGame
+      newGame(1, true);
+    };
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "link";
+    cancelBtn.textContent = "رجوع";
+    cancelBtn.onclick = levelPicker;
+
+    $("mTitle").textContent = "إعدادات الخبير";
+    $("mText").style.display = "none";
+    const box = $("mBtns");
+    box.innerHTML = "";
+    box.appendChild(form);
+    box.appendChild(startBtn);
+    box.appendChild(cancelBtn);
+    $("modal").dataset.dismissible = "1";
+    $("modal").classList.add("show");
   }
 
   // ---------- الحفظ ----------
@@ -860,18 +1213,40 @@
       if(!raw) return false;
       const d = JSON.parse(raw);
       if(!d || !Array.isArray(d.cells)) return false;
-      if(d.ver !== SAVE_VER) return false;   // لوح قديم غير قابل للإفراغ
+
+      // ====== ترحيل من v<3 إلى v3: نحتفظ بالمرحلة والخانات، وننظّف النقاط ======
+      if(!d.ver || d.ver < SAVE_VER){
+        d.score = 0;
+        d.startScore = 0;
+        d.combo = 1;
+        d.lastMatchAt = 0;
+        d.toolUsedSinceLast = false;
+        d.cleanGame = false;    // لعبة قائمة قبل الترحيل: لا تُحسب "نظيفة"
+        d.stageStartAt = Date.now();
+        d.topCombo = 1;
+        d.ver = SAVE_VER;
+      }
+
       if(typeof d.hintsLeft !== "number") d.hintsLeft = MAX_HINTS;
-      if(typeof d.swapLeft  !== "number") d.swapLeft  = (lv === "hard" ? MAX_SWAPS : 0);
+      if(typeof d.swapLeft  !== "number") d.swapLeft  = (lv === "hard" || lv === "expert") ? MAX_SWAPS : 0;
       if(typeof d.maxRows   !== "number") d.maxRows   = MAX_ROWS;
       if(typeof d.zapLeft   !== "number") d.zapLeft   = MAX_ZAPS;
+      if(typeof d.combo     !== "number") d.combo     = 1;
+      if(typeof d.lastMatchAt !== "number") d.lastMatchAt = 0;
+      if(typeof d.cleanGame !== "boolean") d.cleanGame = false;
+      if(typeof d.stageStartAt !== "number") d.stageStartAt = Date.now();
+      if(typeof d.topCombo !== "number") d.topCombo = 1;
+      if(lv === "expert" && !d.expertConfig) d.expertConfig = { rows:5, perRow:7 };
+      if(lv === "expert" && typeof d.freeAddsUsed !== "number") d.freeAddsUsed = 0;
+
       swapMode = false; swapRow = -1;
-      if(d.lost){                          // خسر ولم يُعد المرحلة بعد
+
+      if(d.lost){
         LV = lv; S = d; sel = -1; clearTip();
         retryStage();
         return true;
       }
-      if(d.cells.length === 0){            // فاز ولم يفتح المرحلة التالية بعد
+      if(d.cells.length === 0){
         LV = lv; S = d; sel = -1; clearTip();
         newGame((d.stage || 1) + 1, false);
         return true;
@@ -913,9 +1288,11 @@
     if(last && LEVELS[last] && loadLevel(last)) return;
     LV = "easy";
     S = { level:"easy", stage:1, score:0, swapLeft:0, zapLeft:MAX_ZAPS, maxRows:MAX_ROWS,
-          hintsLeft:MAX_HINTS, cells: genCells(START_ROWS, 1) };
+          hintsLeft:MAX_HINTS, cells: genCells(START_ROWS, 1),
+          combo:1, lastMatchAt:0, toolUsedSinceLast:false, cleanGame:true,
+          stageStartAt: Date.now(), topCombo:1 };
     render();
-    S = null;                 // لا تُحفظ لعبة قبل اختيار المستوى
+    S = null;
     levelPicker();
   })();
 
@@ -923,7 +1300,6 @@
 </script>
 
 <script>
-  // تسجيل عامل الخدمة — يتيح العمل دون إنترنت والتثبيت على الشاشة الرئيسية
   if("serviceWorker" in navigator){
     window.addEventListener("load", ()=>{
       navigator.serviceWorker.register("./sw.js").catch(()=>{});
