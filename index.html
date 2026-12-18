@@ -52,8 +52,9 @@
   }
   .stat span{display:block;font-size:10px;font-weight:600;opacity:.7}
   .stat b{display:block;font-size:18px;font-weight:800;line-height:1.25}
-  .stat.lvbest b{color:var(--mint)}
-  .stat.alltime b{color:var(--sky)}
+  .stat.total b{color:var(--sky)}
+  .stat.current b{color:#fff}
+  .stat.record b{color:var(--mint)}
 
   .ribbon{
     display:none;justify-content:space-between;align-items:center;
@@ -191,9 +192,9 @@
   </div>
 
   <div class="topbar">
-    <div class="stat"><span>النقاط</span><b id="score">0</b></div>
-    <div class="stat lvbest"><span>أفضل هذا المستوى</span><b id="lvBest">0</b></div>
-    <div class="stat alltime"><span>الأفضل العام</span><b id="allBest">0</b></div>
+    <div class="stat total"><span>المجموع الكلي</span><b id="totalScore">0</b></div>
+    <div class="stat current"><span>نقاط اللعبة الحالية</span><b id="score">0</b></div>
+    <div class="stat record"><span>الرقم القياسي</span><b id="recordScore">0</b></div>
   </div>
 
   <div class="ribbon" id="ribbon">
@@ -300,11 +301,22 @@
     del(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
   };
   const saveKey = lv => "arqam.save." + lv;
-  const bestKey = (lv, cfg) => {
-    if (lv === "expert" && cfg) return "arqam.best.expert." + cfg.rows + "x" + cfg.perRow;
-    return "arqam.best." + lv;
-  };
-  const legacyKey = lv => "arqam.legacy." + lv;
+  const TOTAL_KEY  = "arqam.total.v4";
+  const RECORD_KEY = "arqam.record.v4";
+
+  const getTotal  = () => parseInt(store.get(TOTAL_KEY)  || "0", 10);
+  const getRecord = () => parseInt(store.get(RECORD_KEY) || "0", 10);
+  const setTotal  = v => store.set(TOTAL_KEY,  String(v));
+  const setRecord = v => store.set(RECORD_KEY, String(v));
+
+  function addToTotal(delta){
+    if(!delta || delta <= 0) return;
+    setTotal(getTotal() + delta);
+  }
+
+  function checkRecord(){
+    if(S && S.score > getRecord()) setRecord(S.score);
+  }
 
   let LV = "easy", S = null, sel = -1, locked = false;
   let tipPair = null, tipT, msgT;
@@ -315,16 +327,49 @@
   const cfg = () => LEVELS[LV];
 
   // ====== الترحيل من النظام القديم (v<3) ======
-  (function migrateOnce(){
+  (function migrateV3(){
     const migFlag = "arqam.migrated.v3";
     if (store.get(migFlag)) return;
     ["easy","medium","hard"].forEach(lv => {
       const oldBest = store.get("arqam.best." + lv);
       if (oldBest && parseInt(oldBest,10) > 0){
-        store.set(legacyKey(lv), oldBest);
-        store.set("arqam.best." + lv, "0");  // نظام النقاط الجديد يبدأ من الصفر
+        store.set("arqam.legacy." + lv, oldBest);
+        store.set("arqam.best." + lv, "0");
       }
     });
+    store.set(migFlag, "1");
+  })();
+
+  // ====== الترحيل إلى v4: دمج الإرث والأفضل في "المجموع الكلي" و"الرقم القياسي" ======
+  (function migrateV4(){
+    const migFlag = "arqam.migrated.v4";
+    if (store.get(migFlag)) return;
+
+    let totalPts = getTotal();
+    let maxRecord = getRecord();
+
+    ["easy","medium","hard"].forEach(lv => {
+      const best   = parseInt(store.get("arqam.best."   + lv) || "0", 10);
+      const legacy = parseInt(store.get("arqam.legacy." + lv) || "0", 10);
+      totalPts += best + legacy;
+      if(best   > maxRecord) maxRecord = best;
+      if(legacy > maxRecord) maxRecord = legacy;
+    });
+
+    try{
+      for(let k=0;k<localStorage.length;k++){
+        const key = localStorage.key(k);
+        if(key && key.indexOf("arqam.best.expert.") === 0){
+          const v = parseInt(store.get(key) || "0", 10);
+          totalPts += v;
+          if(v > maxRecord) maxRecord = v;
+        }
+      }
+    }catch(e){}
+
+    if(totalPts > 0)  setTotal(totalPts);
+    if(maxRecord > 0) setRecord(maxRecord);
+
     store.set(migFlag, "1");
   })();
 
@@ -545,6 +590,11 @@
 
   // ---------- لعبة ----------
   function newGame(stage, fresh){
+    // عند لعبة جديدة كليّاً نسجّل الرقم القياسي ثم نصفّر نقاط الجلسة
+    // عند الانتقال لمرحلة تالية داخل نفس اللعبة نحتفظ بالنقاط المتراكمة
+    const keepScore = (!fresh && S && typeof S.score === "number") ? S.score : 0;
+    if(fresh) checkRecord();
+
     const st = stage || 1;
     let cells, rows;
 
@@ -553,7 +603,7 @@
       rows = ec.rows;
       cells = genExpertStart(ec.rows, ec.perRow);
       S = {
-        ver:SAVE_VER, level:LV, stage: st, score:0,
+        ver:SAVE_VER, level:LV, stage: st, score:keepScore,
         hintsLeft:MAX_HINTS, undo:null, maxRows: Math.max(MAX_ROWS, rows + 6),
         swapLeft: MAX_SWAPS, zapLeft: MAX_ZAPS, cells: cells,
         expertConfig: ec, freeAddsUsed: 0,
@@ -565,7 +615,7 @@
       rows = rowsFor(filled);
       cells = (LV === "hard" && genStuck(rows, filled)) || genCells(rows, st, filled);
       S = {
-        ver:SAVE_VER, level:LV, stage: st, score:0,
+        ver:SAVE_VER, level:LV, stage: st, score:keepScore,
         hintsLeft:MAX_HINTS, undo:null, maxRows: Math.max(MAX_ROWS, rows + 6),
         swapLeft: (LV === "hard" ? MAX_SWAPS : 0), zapLeft: MAX_ZAPS, cells: cells,
         combo:1, lastMatchAt:0, toolUsedSinceLast:false, cleanGame:true,
@@ -707,6 +757,7 @@
       S.cells = [].concat.apply([], kept);
       const rowBonus = removed * 30 * Math.round(levelMulti());
       S.score += rowBonus;
+      addToTotal(rowBonus);
       if (rowBonus > 0) showPop("+" + rowBonus + " سطر", true);
     }
     return removed;
@@ -825,6 +876,7 @@
     // نقاط مسح الكل: دفعة واحدة بلا كومبو، ثم خصم تكلفة الأداة
     const bulkPts = pairs.length * BASE_PT * Math.round(levelMulti());
     S.score += bulkPts;
+    addToTotal(bulkPts);
     showPop("+" + bulkPts + " مسح", true);
     deduct(COST_ZAP, "مسح الكل");
     S.zapLeft--;
@@ -910,6 +962,7 @@
       updateCombo();
       const pts = Math.round(BASE_PT * S.combo * levelMulti());
       S.score += pts;
+      addToTotal(pts);
       showPop("+" + pts + (S.combo > 1 ? " ×" + S.combo : ""), true);
 
       sel = -1; locked = true;
@@ -942,19 +995,21 @@
     if(left===0){
       const bonus = stageBonus();
       S.score += bonus;
+      addToTotal(bonus);
       showPop("+" + bonus + " وقت", true);
 
       let cleanBonus = 0;
       if(S.cleanGame){
         cleanBonus = Math.round(CLEAN_BONUS * levelMulti());
         S.score += cleanBonus;
+        addToTotal(cleanBonus);
       }
-      saveBest();
+      checkRecord();
 
       const parts = ["+" + bonus + " مكافأة الوقت"];
       if(cleanBonus > 0) parts.push("+" + cleanBonus + " لعبة نظيفة");
       parts.push("كومبو أقصى ×" + (S.topCombo || 1));
-      const txt = "أفرغت اللوح! " + parts.join("  •  ") + "  —  المجموع: " + S.score;
+      const txt = "أفرغت اللوح! " + parts.join("  •  ") + "  —  نقاط اللعبة: " + S.score;
 
       modal("فزت!", txt, [
         {label:"المرحلة التالية", fn:()=>{ hide(); newGame(S.stage+1, false); }},
@@ -972,10 +1027,10 @@
   }
 
   function gameOver(){
-    saveBest();
+    checkRecord();
     S.lost = true;
     save();
-    modal("انتهت اللعبة", "امتلأ اللوح ولا توجد حركات. نقاطك: " + S.score, [
+    modal("انتهت اللعبة", "امتلأ اللوح ولا توجد حركات. نقاط اللعبة: " + S.score, [
       {label:"أعد المرحلة " + S.stage, fn:()=>{ hide(); retryStage(); }},
       {label:"لعبة جديدة من المرحلة 1", cls:"link", fn:()=>{ hide(); newGame(1,true); }},
       {label:"تغيير المستوى", cls:"link", fn:levelPicker}
@@ -988,42 +1043,7 @@
   }
 
   // ---------- النتائج ----------
-  const bestOfLevel = lv => parseInt(store.get(bestKey(lv, (S && S.expertConfig && lv==="expert") ? S.expertConfig : null)) || "0", 10);
-  const legacyOf = lv => parseInt(store.get(legacyKey(lv)) || "0", 10);
-
-  function allTimeBest(){
-    let max = 0;
-    ["easy","medium","hard"].forEach(lv => {
-      const v = parseInt(store.get(bestKey(lv)) || "0", 10);
-      if(v > max) max = v;
-    });
-    // اجمع أفضل تركيبات الخبير
-    try{
-      for(let k=0;k<localStorage.length;k++){
-        const key = localStorage.key(k);
-        if(key && key.indexOf("arqam.best.expert.") === 0){
-          const v = parseInt(store.get(key) || "0", 10);
-          if(v > max) max = v;
-        }
-      }
-    }catch(e){}
-    return max;
-  }
-
-  function allTimeLegacy(){
-    let max = 0;
-    ["easy","medium","hard"].forEach(lv => {
-      const v = legacyOf(lv);
-      if(v > max) max = v;
-    });
-    return max;
-  }
-
-  function saveBest(){
-    const k = bestKey(LV, S && S.expertConfig);
-    const cur = parseInt(store.get(k) || "0", 10);
-    if(S.score > cur) store.set(k, String(S.score));
-  }
+  // تتعامل مع المجموع الكلي والرقم القياسي عبر getTotal/getRecord/checkRecord
 
   // ---------- العرض ----------
   function render(flash, cls){
@@ -1047,21 +1067,16 @@
       : cfg().name;
     $("chipLevel").textContent = "المستوى: " + lvName;
     $("chipStage").textContent = "المرحلة " + S.stage;
-    $("score").textContent   = S.score;
-    $("lvBest").textContent  = bestOfLevel(LV);
-    $("allBest").textContent = allTimeBest();
+    $("score").textContent       = S.score;
+    $("totalScore").textContent  = getTotal();
+    $("recordScore").textContent = Math.max(getRecord(), S.score);
 
-    // شريط الكومبو والإرث
+    // شريط الكومبو
     const combo = S.combo || 1;
-    const legacyAll = allTimeLegacy();
     const ribbon = $("ribbon");
     $("comboTag").textContent = "كومبو ×" + combo;
-    if(legacyAll > 0){
-      $("legacyTag").textContent = "إرث قديم: " + legacyAll;
-    } else {
-      $("legacyTag").textContent = "";
-    }
-    ribbon.classList.toggle("on", combo > 1 || legacyAll > 0);
+    $("legacyTag").textContent = "";
+    ribbon.classList.toggle("on", combo > 1);
 
     $("hintsLeft").textContent = S.hintsLeft > 0
       ? "(" + S.hintsLeft + ")"
@@ -1137,7 +1152,7 @@
 
   function chooseLevel(k){
     if(S && k===LV && k !== "expert"){ hide(); return; }
-    if(S) saveBest();
+    if(S) checkRecord();
     if(k === "expert"){
       expertPicker();
       return;
@@ -1273,8 +1288,9 @@
   $("btnHint").addEventListener("click", useHint);
   $("chipLevel").addEventListener("click", levelPicker);
   $("btnNew").addEventListener("click", ()=>{
-    modal("لعبة جديدة؟", "ستُحفظ نقاطك الحالية (" + S.score + ") إن كانت الأفضل، ثم يبدأ جدول جديد.", [
-      {label:"ابدأ من جديد", fn:()=>{ hide(); saveBest(); newGame(1,true); }},
+    modal("لعبة جديدة؟",
+      "نقاط اللعبة الحالية (" + S.score + ") ستتصفّر. المجموع الكلي والرقم القياسي محفوظان.", [
+      {label:"ابدأ من جديد", fn:()=>{ hide(); checkRecord(); newGame(1,true); }},
       {label:"إلغاء", cls:"link", fn:hide}
     ], true);
   });
